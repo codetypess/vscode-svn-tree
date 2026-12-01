@@ -1,3 +1,6 @@
+import * as nodeFs from "node:fs/promises";
+import * as nodeOs from "node:os";
+import { spawn as nodeSpawn } from "node:child_process";
 import * as nodePath from "node:path";
 import * as vscode from "vscode";
 import {
@@ -2679,6 +2682,37 @@ export class SvnRepository implements vscode.Disposable {
         };
     }
 
+    private async resolveDiffFile(uri: vscode.Uri, tempDir: string, name: string): Promise<string> {
+        if (uri.scheme === "file") {
+            return uri.fsPath;
+        }
+
+        const document = await vscode.workspace.openTextDocument(uri);
+        const tempFile = nodePath.join(tempDir, name);
+
+        await nodeFs.writeFile(tempFile, document.getText());
+
+        return tempFile;
+    }
+
+    private async launchExternalDiff(leftUri: vscode.Uri, leftName: string, rightUri: vscode.Uri, rightName: string, executable: string): Promise<void> {
+        const tempDir = await nodeFs.mkdtemp(nodePath.join(nodeOs.tmpdir(), "svn-diff-"));
+
+        const leftFile = await this.resolveDiffFile(leftUri, tempDir, leftName);
+        const rightFile = await this.resolveDiffFile(rightUri, tempDir, rightName);
+
+        const child = nodeSpawn(
+            executable,
+            [leftFile, rightFile],
+            {
+                detached: true,
+                stdio: "ignore"
+            }
+        );
+
+        child.unref();
+    }
+
     public async openResourceDiff(resource: ScmResource): Promise<void> {
         if (resource.kind === "remote-change") {
             await this.openRemoteDiff(resource.status);
@@ -2711,12 +2745,20 @@ export class SvnRepository implements vscode.Disposable {
                       revision: "BASE",
                   });
 
-        await vscode.commands.executeCommand(
-            "vscode.diff",
-            leftUri,
-            rightUri,
-            `${resource.status.relativePath} (${this.i18n.formatSvnStatus(resource.status.wcStatus)})`
-        );
+        const externalDiffExecutable = vscode.workspace
+            .getConfiguration("svn-tree")
+            .get<string>("external-diff.executable", "");
+
+        if (externalDiffExecutable) {
+            await this.launchExternalDiff(leftUri, "base", rightUri, "working-copy", externalDiffExecutable);
+        } else {
+            await vscode.commands.executeCommand(
+                "vscode.diff",
+                leftUri,
+                rightUri,
+                `${resource.status.relativePath} (${this.i18n.formatSvnStatus(resource.status.wcStatus)})`
+            );
+        }
     }
 
     public async openHistoryDiff(
@@ -2754,12 +2796,20 @@ export class SvnRepository implements vscode.Disposable {
                       revision: rightRevision,
                   });
 
-        await vscode.commands.executeCommand(
-            "vscode.diff",
-            leftUri,
-            rightUri,
-            `${repositoryPath} (r${revision})`
-        );
+        const externalDiffExecutable = vscode.workspace
+            .getConfiguration("svn-tree")
+            .get<string>("external-diff.executable", "");
+
+        if (externalDiffExecutable) {
+            await this.launchExternalDiff(leftUri, "revision-" + leftRevision, rightUri, "revision-" + rightRevision, externalDiffExecutable);
+        } else {
+            await vscode.commands.executeCommand(
+                "vscode.diff",
+                leftUri,
+                rightUri,
+                `${repositoryPath} (r${revision})`
+            );
+        }
     }
 
     private async openRemoteDiff(status: SvnStatusEntry): Promise<void> {
@@ -2790,14 +2840,22 @@ export class SvnRepository implements vscode.Disposable {
                       revision: "BASE",
                   });
 
-        await vscode.commands.executeCommand(
-            "vscode.diff",
-            leftUri,
-            rightUri,
-            `${status.relativePath} (${this.i18n.formatSvnStatus(
-                status.reposStatus ?? this.i18n.t("incomingStatusLabel")
-            )})`
-        );
+        const externalDiffExecutable = vscode.workspace
+            .getConfiguration("svn-tree")
+            .get<string>("external-diff.executable", "");
+
+        if (externalDiffExecutable) {
+            await this.launchExternalDiff(leftUri, "base", rightUri, "head", externalDiffExecutable);
+        } else {
+            await vscode.commands.executeCommand(
+                "vscode.diff",
+                leftUri,
+                rightUri,
+                `${status.relativePath} (${this.i18n.formatSvnStatus(
+                    status.reposStatus ?? this.i18n.t("incomingStatusLabel")
+                )})`
+            );
+        }
     }
 
     private shouldIncludeRemote(forceRemote: boolean): boolean {
@@ -3894,15 +3952,23 @@ export class SvnRepository implements vscode.Disposable {
                   source: "empty",
               });
 
-        await vscode.commands.executeCommand(
-            "vscode.diff",
-            leftUri,
-            rightUri,
-            this.i18n.t("revisionVsWorkingCopy", {
-                label: relativeLabel,
-                revision,
-            })
-        );
+        const externalDiffExecutable = vscode.workspace
+            .getConfiguration("svn-tree")
+            .get<string>("external-diff.executable", "");
+
+        if (externalDiffExecutable) {
+            await this.launchExternalDiff(leftUri, "revision-" + String(revision), rightUri, "working-copy", externalDiffExecutable);
+        } else {
+            await vscode.commands.executeCommand(
+                "vscode.diff",
+                leftUri,
+                rightUri,
+                this.i18n.t("revisionVsWorkingCopy", {
+                    label: relativeLabel,
+                    revision,
+                })
+            );
+        }
     }
 
     private async transferRepositoryRevision(

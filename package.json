@@ -1080,6 +1080,11 @@
             "type": "string"
           },
           "description": "%config.revisionGraphTagContainerNames.description%"
+        },
+        "svn-tree.external-diff.executable": {
+          "type": "string",
+          "default": "",
+          "description": "%config.externalDiffExecutable.description%"
         }
       }
     }
@@ -1103,11 +1108,12 @@
     "@types/react": "^19.2.14",
     "@types/react-dom": "^19.2.3",
     "@types/vscode": "^1.95.0",
+    "@vscode/vsce": "^4.1.1",
     "esbuild": "^0.28.0",
     "prettier": "^3.8.3",
     "react": "^19.2.5",
     "react-day-picker": "^9.14.0",
     "react-dom": "^19.2.5",
-    "typescript": "^5.7.2"
+    "typescript": "^5.9.3"
   }
 }
