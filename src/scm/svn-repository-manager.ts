@@ -1787,16 +1787,47 @@ export class SvnRepositoryManager implements vscode.Disposable {
                     }),
             },
             async ({ repository, paths }) => {
-                for (const targetPath of this.getUniqueDescendingPaths(paths)) {
-                    await vscode.workspace.fs.delete(vscode.Uri.file(targetPath), {
-                        recursive: true,
-                        useTrash: true,
-                    });
-                }
+                await this.deleteFiles(this.getUniqueDescendingPaths(paths));
                 await repository.refresh();
             }
         );
     }
+	
+	private async deleteFiles(paths: string[]): Promise<void> {
+		let useTrash = true;
+
+		for (const targetPath of paths) {
+			const uri = vscode.Uri.file(targetPath);
+
+			try {
+				await vscode.workspace.fs.delete(uri, {
+					recursive: true,
+					useTrash: useTrash,
+				});
+			} catch (error) {
+				if (!useTrash) {
+					throw error;
+				}
+
+				const result = await vscode.window.showWarningMessage(
+					"Unable to delete files using the trash. Do you want to permanently delete them?",
+					{ modal: true },
+					"Delete Permanently"
+				);
+
+				if (result !== "Delete Permanently") {
+					throw error;
+				}
+
+				useTrash = false;
+
+				await vscode.workspace.fs.delete(uri, {
+					recursive: true,
+					useTrash: useTrash,
+				});
+			}
+		}
+	}
 
     private async revealInFileManager(arg: unknown): Promise<void> {
         await this.runForUriRepository(arg, async (repository, uri) => {
@@ -2671,13 +2702,7 @@ export class SvnRepositoryManager implements vscode.Disposable {
                 continue;
             }
 
-            for (const targetPath of partitioned.unversionedPaths) {
-                await vscode.workspace.fs.delete(vscode.Uri.file(targetPath), {
-                    recursive: true,
-                    useTrash: true,
-                });
-            }
-
+            await this.deleteFiles(partitioned.unversionedPaths);
             await repository.refresh();
         }
     }
