@@ -1816,7 +1816,8 @@ export class SvnRepositoryManager implements vscode.Disposable {
 				);
 
 				if (result !== "Delete Permanently") {
-					throw error;
+					vscode.window.showInformationMessage("File deletion aborted.");
+					return;
 				}
 
 				useTrash = false;
