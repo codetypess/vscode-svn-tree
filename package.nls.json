@@ -88,5 +88,6 @@
   "config.maxLogEntries.description": "Number of revisions loaded per batch in the history webview. Older history is fetched automatically as you scroll.",
   "config.revisionGraphTrunkNames.description": "Repository path segment names that should be treated as trunk roots in the Revision Graph.",
   "config.revisionGraphBranchContainerNames.description": "Repository path segment names that contain branch references in the Revision Graph.",
-  "config.revisionGraphTagContainerNames.description": "Repository path segment names that contain tag references in the Revision Graph."
+  "config.revisionGraphTagContainerNames.description": "Repository path segment names that contain tag references in the Revision Graph.",
+  "config.externalDiffExecutable.description": "Path to the external diff executable. Leave empty to use the built-in VS Code diff."
 }
