@@ -1794,6 +1794,8 @@ export class SvnRepositoryManager implements vscode.Disposable {
     }
 	
 	private async deleteFiles(paths: string[]): Promise<void> {
+        const i18n = getI18n();
+
 		let useTrash = true;
 
 		for (const targetPath of paths) {
@@ -1810,13 +1812,13 @@ export class SvnRepositoryManager implements vscode.Disposable {
 				}
 
 				const result = await vscode.window.showWarningMessage(
-					"Unable to delete files using the trash. Do you want to permanently delete them?",
+					i18n.t("unableToDeleteFilesUsingTrash"),
 					{ modal: true },
-					"Delete Permanently"
+					i18n.t("deletePermanently")
 				);
 
-				if (result !== "Delete Permanently") {
-					vscode.window.showInformationMessage("File deletion aborted.");
+				if (result !== i18n.t("deletePermanently")) {
+					vscode.window.showInformationMessage(i18n.t("fileDeletionAborted"));
 					return;
 				}
 
