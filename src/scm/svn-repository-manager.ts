@@ -1787,16 +1787,50 @@ export class SvnRepositoryManager implements vscode.Disposable {
                     }),
             },
             async ({ repository, paths }) => {
-                for (const targetPath of this.getUniqueDescendingPaths(paths)) {
-                    await vscode.workspace.fs.delete(vscode.Uri.file(targetPath), {
-                        recursive: true,
-                        useTrash: true,
-                    });
-                }
+                await this.deleteFiles(this.getUniqueDescendingPaths(paths));
                 await repository.refresh();
             }
         );
     }
+	
+	private async deleteFiles(paths: string[]): Promise<void> {
+        const i18n = getI18n();
+
+		let useTrash = true;
+
+		for (const targetPath of paths) {
+			const uri = vscode.Uri.file(targetPath);
+
+			try {
+				await vscode.workspace.fs.delete(uri, {
+					recursive: true,
+					useTrash: useTrash,
+				});
+			} catch (error) {
+				if (!useTrash) {
+					throw error;
+				}
+
+				const result = await vscode.window.showWarningMessage(
+					i18n.t("unableToDeleteFilesUsingTrash"),
+					{ modal: true },
+					i18n.t("deletePermanently")
+				);
+
+				if (result !== i18n.t("deletePermanently")) {
+					vscode.window.showInformationMessage(i18n.t("fileDeletionAborted"));
+					return;
+				}
+
+				useTrash = false;
+
+				await vscode.workspace.fs.delete(uri, {
+					recursive: true,
+					useTrash: useTrash,
+				});
+			}
+		}
+	}
 
     private async revealInFileManager(arg: unknown): Promise<void> {
         await this.runForUriRepository(arg, async (repository, uri) => {
@@ -2671,13 +2705,7 @@ export class SvnRepositoryManager implements vscode.Disposable {
                 continue;
             }
 
-            for (const targetPath of partitioned.unversionedPaths) {
-                await vscode.workspace.fs.delete(vscode.Uri.file(targetPath), {
-                    recursive: true,
-                    useTrash: true,
-                });
-            }
-
+            await this.deleteFiles(partitioned.unversionedPaths);
             await repository.refresh();
         }
     }

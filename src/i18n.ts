@@ -860,6 +860,9 @@ const englishMessages = {
     historyActionReplaced: "Replaced",
     itemCountOne: "1 item",
     itemCountMany: "{count} items",
+    deletePermanently: "Delete permanently",
+    unableToDeleteFilesUsingTrash: "Unable to delete files using the trash. Do you want to permanently delete them?",
+    fileDeletionAborted: "File deletion aborted.",
 } as const;
 
 export type MessageKey = keyof typeof englishMessages;
@@ -1680,6 +1683,9 @@ const messages: Record<SupportedLocale, MessageCatalog> = {
         historyActionReplaced: "替换",
         itemCountOne: "1 项",
         itemCountMany: "{count} 项",
+        deletePermanently: "永久删除",
+        unableToDeleteFilesUsingTrash: "无法将文件移至回收站。是否要永久删除这些文件？",
+        fileDeletionAborted: "文件删除已取消。",
     },
 };
 
